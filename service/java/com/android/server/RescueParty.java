@@ -27,12 +27,15 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.VersionedPackage;
-import com.android.crashrecovery.flags.Flags;
 import android.os.Build;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.PowerManager;
 import android.os.RecoverySystem;
 import android.os.SystemClock;
 import android.os.SystemProperties;
+import android.provider.DeviceConfig;
+import android.provider.Settings;
 import android.sysprop.CrashRecoveryProperties;
 import android.text.TextUtils;
 import android.util.EventLog;
@@ -40,16 +43,23 @@ import android.util.FileUtils;
 import android.util.Log;
 import android.util.Slog;
 
+import com.android.crashrecovery.flags.Flags;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.modules.utils.HandlerExecutor;
 import com.android.server.PackageWatchdog.FailureReasons;
 import com.android.server.PackageWatchdog.PackageHealthObserver;
 import com.android.server.PackageWatchdog.PackageHealthObserverImpact;
+import com.android.server.crashrecovery.CrashRecoveryUtils;
 import com.android.server.crashrecovery.proto.CrashRecoveryStatsLog;
 
 import java.io.File;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -121,12 +131,24 @@ public class RescueParty {
      * name translation.
      */
     private static final int LOG_TAG_RESCUE_SUCCESS = 2902;
+
     private static final int LOG_TAG_RESCUE_FAILURE = 2903;
 
-    /** Register the Rescue Party observer as a Package Watchdog health observer */
+    private static Set<String> sFlagNamespacesToMonitor;
+
+    /**
+     * Initialize Rescue Party observer, register it as Package Watchdog's Observer. Also add Device
+     * Config listeners for monitoring for required namespaces.
+     *
+     * <p>TODO: b/354112511 - Have a better name for this method.
+     */
     public static void registerHealthObserver(Context context) {
-        PackageWatchdog.getInstance(context).registerHealthObserver(
-                context.getMainExecutor(), RescuePartyObserver.getInstance(context));
+        RescuePartyObserver observer = RescuePartyObserver.getInstance(context);
+        PackageWatchdog.getInstance(context)
+                .registerHealthObserver(context.getMainExecutor(), observer);
+        if (isFlagResetEnabled()) {
+            observer.initializeDeviceConfigMonitoringIfRequiredAsync();
+        }
     }
 
     private static boolean isDisabled() {
@@ -163,6 +185,11 @@ public class RescueParty {
         }
 
         return false;
+    }
+
+    @VisibleForTesting
+    protected static boolean isFlagResetEnabled() {
+        return Flags.flagResetEnabled() && !Flags.flagResetDisabled();
     }
 
     /**
@@ -212,9 +239,9 @@ public class RescueParty {
 
     private static int getMaxRescueLevel() {
         if (!SystemProperties.getBoolean(PROP_DISABLE_FACTORY_RESET_FLAG, false)) {
-            return Level.factoryReset();
+            return RESCUE_LEVEL_FACTORY_RESET;
         }
-        return Level.reboot();
+        return RESCUE_LEVEL_WARM_REBOOT;
     }
 
     /**
@@ -225,12 +252,33 @@ public class RescueParty {
      */
     private static @RescueLevels int getRescueLevel(int mitigationCount) {
         if (mitigationCount == 1) {
-            return Level.reboot();
+            return RESCUE_LEVEL_WARM_REBOOT;
         } else if (mitigationCount >= 2) {
-            return Math.min(getMaxRescueLevel(), Level.factoryReset());
+            return Math.min(getMaxRescueLevel(), RESCUE_LEVEL_FACTORY_RESET);
         } else {
-            return Level.none();
+            return RESCUE_LEVEL_NONE;
         }
+    }
+
+    /**
+     * Get the rescue level to perform if this is the n-th attempt at mitigating failure for boot
+     * loop.
+     *
+     * @param mitigationCount the mitigation attempt number (1 = first attempt etc.).
+     * @return the rescue level for the n-th mitigation attempt.
+     */
+    private static @RescueLevels int getRescueLevelForBootLoop(int mitigationCount) {
+        if (!isFlagResetEnabled()) {
+            return getRescueLevel(mitigationCount);
+        }
+        if (mitigationCount == 1) {
+            return RESCUE_LEVEL_ALL_DEVICE_CONFIG_RESET;
+        } else if (mitigationCount == 2) {
+            return RESCUE_LEVEL_WARM_REBOOT;
+        } else if (mitigationCount >= 3) {
+            return Math.min(getMaxRescueLevel(), RESCUE_LEVEL_FACTORY_RESET);
+        }
+        return RESCUE_LEVEL_NONE;
     }
 
     private static void executeRescueLevel(Context context, @Nullable String failedPackage,
@@ -257,6 +305,9 @@ public class RescueParty {
             case RESCUE_LEVEL_SCOPED_DEVICE_CONFIG_RESET:
                 break;
             case RESCUE_LEVEL_ALL_DEVICE_CONFIG_RESET:
+                if (isFlagResetEnabled()) {
+                    executeDeviceConfigReset();
+                }
                 break;
             case RESCUE_LEVEL_WARM_REBOOT:
                 executeWarmReboot(context, level, failedPackage);
@@ -280,6 +331,13 @@ public class RescueParty {
                 }
                 executeFactoryReset(context, level, failedPackage);
                 break;
+        }
+    }
+
+    private static void executeDeviceConfigReset() {
+        for (String namespace : sFlagNamespacesToMonitor) {
+            Slog.w(TAG, "Resetting flags in namespace " + namespace);
+            DeviceConfig.resetToDefaults(Settings.RESET_MODE_TRUSTED_DEFAULTS, namespace);
         }
     }
 
@@ -394,18 +452,46 @@ public class RescueParty {
 
     /**
      * Handle mitigation action for package failures. This observer will be register to Package
-     * Watchdog and will receive calls about package failures. This observer is persistent so it
-     * may choose to mitigate failures for packages it has not explicitly asked to observe.
+     * Watchdog and will receive calls about package failures. This observer is persistent so it may
+     * choose to mitigate failures for packages it has not explicitly asked to observe.
      */
     public static class RescuePartyObserver implements PackageHealthObserver {
 
+        @VisibleForTesting
+        protected static final long DEFAULT_OBSERVING_DURATION_MS = TimeUnit.DAYS.toMillis(1);
+
+        @VisibleForTesting
+        protected static final long DEFAULT_HEALTH_CHECK_TRIGGER_DELAY_MS =
+                TimeUnit.MINUTES.toMillis(5);
+
         private final Context mContext;
+        private final Executor mExecutor;
+        private final Runnable mTriggerHealthCheckRunnable = this::performHealthCheck;
+        private List<String> mNetworkStackPackages;
+        @VisibleForTesting protected final Handler mHandler;
 
         @GuardedBy("RescuePartyObserver.class")
         static RescuePartyObserver sRescuePartyObserver;
 
         private RescuePartyObserver(Context context) {
             mContext = context;
+
+            if (isFlagResetEnabled()) {
+                HandlerThread handlerThread = new HandlerThread("RescuePartyObserver");
+                handlerThread.start();
+                mHandler = new Handler(handlerThread.getLooper());
+                mExecutor = new HandlerExecutor(mHandler);
+                sFlagNamespacesToMonitor = CrashRecoveryUtils.getFlagNamespacesInModules();
+                String networkPackageName = CrashRecoveryUtils.getNetworkStackPackageName(mContext);
+                if (networkPackageName != null) {
+                    mNetworkStackPackages = Collections.singletonList(networkPackageName);
+                } else {
+                    Slog.wtf(TAG, "Unable to find NetworkPackage for monitoring network health");
+                }
+            } else {
+                mHandler = null;
+                mExecutor = null;
+            }
         }
 
         /** Creates or gets singleton instance of RescueParty. */
@@ -448,11 +534,15 @@ public class RescueParty {
             if (isDisabled()) {
                 return MITIGATION_RESULT_SKIPPED;
             }
-            Slog.i(TAG, "Executing remediation."
-                    + " failedPackage: "
-                    + (failedPackage == null ? null : failedPackage.getPackageName())
-                    + " failureReason: " + failureReason
-                    + " mitigationCount: " + mitigationCount);
+            Slog.i(
+                    TAG,
+                    "Executing remediation."
+                            + " failedPackage: "
+                            + (failedPackage == null ? null : failedPackage.getPackageName())
+                            + " failureReason: "
+                            + failureReason
+                            + " mitigationCount: "
+                            + mitigationCount);
             if (failureReason == PackageWatchdog.FAILURE_REASON_APP_CRASH
                     || failureReason == PackageWatchdog.FAILURE_REASON_APP_NOT_RESPONDING) {
                 final int level;
@@ -460,9 +550,13 @@ public class RescueParty {
                 executeRescueLevel(mContext,
                         failedPackage == null ? null : failedPackage.getPackageName(), level);
                 return MITIGATION_RESULT_SUCCESS;
-            } else {
-                return MITIGATION_RESULT_SKIPPED;
+            } else if (failureReason == PackageWatchdog.FAILURE_REASON_EXPLICIT_HEALTH_CHECK) {
+                if (isFlagResetEnabled()) {
+                    executeDeviceConfigReset();
+                    return MITIGATION_RESULT_SUCCESS;
+                }
             }
+            return MITIGATION_RESULT_SKIPPED;
         }
 
         @Override
@@ -489,7 +583,7 @@ public class RescueParty {
             if (isDisabled()) {
                 return PackageHealthObserverImpact.USER_IMPACT_LEVEL_0;
             }
-            return mapRescueLevelToUserImpact(getRescueLevel(mitigationCount));
+            return mapRescueLevelToUserImpact(getRescueLevelForBootLoop(mitigationCount));
         }
 
         @Override
@@ -498,7 +592,7 @@ public class RescueParty {
                 return MITIGATION_RESULT_SKIPPED;
             }
             final int level;
-            level = getRescueLevel(mitigationCount);
+            level = getRescueLevelForBootLoop(mitigationCount);
             executeRescueLevel(mContext, /*failedPackage=*/ null, level);
             return MITIGATION_RESULT_SUCCESS;
         }
@@ -518,6 +612,40 @@ public class RescueParty {
             }
         }
 
+        /**
+         * Asynchronously start monitoring for device config flag updates if network stack has been
+         * found.
+         */
+        public void initializeDeviceConfigMonitoringIfRequiredAsync() {
+            // no need to initialize if we couldn't find network package.
+            if (mNetworkStackPackages == null) {
+                return;
+            }
+            mHandler.post(this::initializeDeviceConfigMonitoring);
+        }
+
+        /** Start monitoring device config for flag updates */
+        @VisibleForTesting
+        protected void initializeDeviceConfigMonitoring() {
+            for (String namespace : sFlagNamespacesToMonitor) {
+                DeviceConfig.addOnPropertiesChangedListener(
+                        namespace, mExecutor, this::onPropertiesUpdated);
+            }
+        }
+
+        /** Triggers explicit health check. */
+        private void performHealthCheck() {
+            PackageWatchdog.getInstance(mContext)
+                    .startExplicitHealthCheck(
+                            mNetworkStackPackages, DEFAULT_OBSERVING_DURATION_MS, this);
+        }
+
+        /** Trigger delayed network health check to optimize for bulk update */
+        private void onPropertiesUpdated(DeviceConfig.Properties properties) {
+            mHandler.removeCallbacks(mTriggerHealthCheckRunnable);
+            mHandler.postDelayed(
+                    mTriggerHealthCheckRunnable, DEFAULT_HEALTH_CHECK_TRIGGER_DELAY_MS);
+        }
     }
 
     /**
@@ -548,20 +676,6 @@ public class RescueParty {
         } catch (Throwable t) {
             Slog.w(TAG, "Failed to determine if device was on USB", t);
             return false;
-        }
-    }
-
-    private static class Level {
-        static int none() {
-            return RESCUE_LEVEL_NONE;
-        }
-
-        static int reboot() {
-            return RESCUE_LEVEL_WARM_REBOOT;
-        }
-
-        static int factoryReset() {
-            return RESCUE_LEVEL_FACTORY_RESET;
         }
     }
 
