@@ -26,7 +26,6 @@ import static com.android.server.crashrecovery.CrashRecoveryUtils.dumpCrashRecov
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.CallbackExecutor;
-import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -102,7 +101,6 @@ import java.util.concurrent.TimeUnit;
  *
  * @hide
  */
-@FlaggedApi(Flags.FLAG_ENABLE_CRASHRECOVERY)
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public class PackageWatchdog {
     private static final String TAG = "PackageWatchdog";

@@ -19,7 +19,6 @@ package android.service.watchdog;
 import static android.os.Parcelable.Creator;
 
 import android.annotation.CallbackExecutor;
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -28,7 +27,6 @@ import android.annotation.SystemApi;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.crashrecovery.flags.Flags;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -92,7 +90,6 @@ public abstract class ExplicitHealthCheckService extends Service {
             "android.service.watchdog.extra.requested_packages";
 
     /** {@link Bundle} key for a {@link String} value. */
-    @FlaggedApi(Flags.FLAG_ENABLE_CRASHRECOVERY)
     public static final String EXTRA_HEALTH_CHECK_PASSED_PACKAGE =
             "android.service.watchdog.extra.HEALTH_CHECK_PASSED_PACKAGE";
 
@@ -179,7 +176,6 @@ public abstract class ExplicitHealthCheckService extends Service {
      * @param callback A callback that receives a {@link Bundle} containing the package name that
      *     passed the health check.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_CRASHRECOVERY)
     public final void setHealthCheckPassedCallback(
             @CallbackExecutor @Nullable Executor executor, @Nullable Consumer<Bundle> callback) {
         mCallbackExecutor = executor;

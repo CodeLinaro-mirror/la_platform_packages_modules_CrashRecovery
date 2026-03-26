@@ -2,7 +2,7 @@
 // - style=java
 package com.android.server {
 
-  @FlaggedApi("android.crashrecovery.flags.enable_crashrecovery") public class PackageWatchdog {
+  public class PackageWatchdog {
     method public void dump(@NonNull java.io.PrintWriter);
     method @NonNull public static com.android.server.PackageWatchdog getInstance(@NonNull android.content.Context);
     method public static boolean isRecoveryTriggeredReboot();
@@ -23,7 +23,7 @@ package com.android.server {
     field public static final int USER_IMPACT_THRESHOLD_NONE = 0; // 0x0
   }
 
-  @FlaggedApi("android.crashrecovery.flags.enable_crashrecovery") public static interface PackageWatchdog.PackageHealthObserver {
+  public static interface PackageWatchdog.PackageHealthObserver {
     method @NonNull public String getUniqueIdentifier();
     method public default boolean isPersistent();
     method public default boolean mayObservePackage(@NonNull String);
@@ -37,7 +37,7 @@ package com.android.server {
 
 package com.android.server.rollback {
 
-  @FlaggedApi("android.crashrecovery.flags.enable_crashrecovery") public final class RollbackPackageHealthObserver implements com.android.server.PackageWatchdog.PackageHealthObserver {
+  public final class RollbackPackageHealthObserver implements com.android.server.PackageWatchdog.PackageHealthObserver {
     ctor public RollbackPackageHealthObserver(@NonNull android.content.Context);
     method @NonNull public String getUniqueIdentifier();
     method public boolean isPersistent();
