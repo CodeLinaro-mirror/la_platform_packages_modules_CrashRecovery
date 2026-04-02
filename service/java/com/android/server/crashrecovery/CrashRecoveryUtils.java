@@ -34,7 +34,6 @@ import android.util.Log;
 import android.util.Slog;
 import android.util.SparseArray;
 
-import com.android.crashrecovery.flags.Flags;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.BufferedReader;
@@ -181,9 +180,7 @@ public class CrashRecoveryUtils {
      */
     public static Set<String> getFlagNamespacesToMonitor() {
         Set<String> namespaces = getFlagNamespacesInModules();
-        if (Flags.additionalDeviceConfigNamespaces()) {
-            namespaces.addAll(sDeviceConfigNamespaces);
-        }
+        namespaces.addAll(sDeviceConfigNamespaces);
         return namespaces;
     }
 
