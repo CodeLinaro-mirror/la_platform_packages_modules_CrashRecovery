@@ -31,6 +31,7 @@ import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.os.Binder;
 import android.os.IBinder;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
@@ -385,8 +386,13 @@ class ExplicitHealthCheckController {
                         }
                     };
 
-            mContext.bindServiceAsUser(
-                    intent, mConnection, Context.BIND_AUTO_CREATE, UserHandle.SYSTEM);
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                mContext.bindServiceAsUser(
+                        intent, mConnection, Context.BIND_AUTO_CREATE, UserHandle.SYSTEM);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
             Slog.i(TAG, "Explicit health check service is bound");
         }
     }
@@ -395,7 +401,12 @@ class ExplicitHealthCheckController {
     private void unbindService() {
         synchronized (mLock) {
             if (mRemoteService != null) {
-                mContext.unbindService(mConnection);
+                final long identity = Binder.clearCallingIdentity();
+                try {
+                    mContext.unbindService(mConnection);
+                } finally {
+                    Binder.restoreCallingIdentity(identity);
+                }
                 mRemoteService = null;
                 mConnection = null;
             }
