@@ -81,8 +81,6 @@ import java.util.function.Consumer;
  * {@link PackageHealthObserver} for {@link RollbackManagerService}. This class monitors crashes and
  * triggers RollbackManager rollback accordingly. It also monitors native crashes for some short
  * while after boot.
- *
- * @hide
  */
 @SuppressLint({"CallbackName"})
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)

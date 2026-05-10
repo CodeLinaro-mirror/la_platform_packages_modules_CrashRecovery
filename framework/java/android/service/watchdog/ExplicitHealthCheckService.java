@@ -65,8 +65,6 @@ import java.util.function.Consumer;
  *         &lt;/intent-filter&gt;
  *     &lt;/service&gt;
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class ExplicitHealthCheckService extends Service {
@@ -210,8 +208,6 @@ public abstract class ExplicitHealthCheckService extends Service {
      * A PackageConfig contains a package supporting explicit health checks and the timeout in
      * {@link System#uptimeMillis} across reboots after which health check requests from clients are
      * failed.
-     *
-     * @hide
      */
     @SystemApi
     public static final class PackageConfig implements Parcelable {

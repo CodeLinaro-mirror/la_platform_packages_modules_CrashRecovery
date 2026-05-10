@@ -98,8 +98,6 @@ import java.util.concurrent.TimeUnit;
  * Monitors the health of packages on the system and notifies interested observers when packages
  * fail. On failure, the registered observer with the least user impacting mitigation will be
  * notified.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public class PackageWatchdog {
