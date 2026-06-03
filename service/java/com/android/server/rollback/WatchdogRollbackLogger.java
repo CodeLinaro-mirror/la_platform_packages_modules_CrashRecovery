@@ -29,6 +29,7 @@ import static com.android.server.crashrecovery.proto.CrashRecoveryStatsLog.WATCH
 import static com.android.server.crashrecovery.proto.CrashRecoveryStatsLog.WATCHDOG_ROLLBACK_OCCURRED__ROLLBACK_TYPE__ROLLBACK_INITIATE;
 import static com.android.server.crashrecovery.proto.CrashRecoveryStatsLog.WATCHDOG_ROLLBACK_OCCURRED__ROLLBACK_TYPE__ROLLBACK_SUCCESS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -51,9 +52,8 @@ import java.util.List;
 
 /**
  * This class handles the logic for logging Watchdog-triggered rollback events.
- *
- * @hide
  */
+@Hide
 public final class WatchdogRollbackLogger {
     private static final String TAG = "WatchdogRollbackLogger";
 

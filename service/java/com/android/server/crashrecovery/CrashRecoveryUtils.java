@@ -20,6 +20,7 @@ import static android.aconfig.Aconfig.flag_metadata.flag_storage_backend.DEVICE_
 
 import android.aconfig.Aconfig.parsed_flag;
 import android.aconfig.Aconfig.parsed_flags;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.Context;
@@ -52,9 +53,8 @@ import java.util.Set;
 
 /**
  * Class containing helper methods for the CrashRecoveryModule.
- *
- * @hide
  */
+@Hide
 public class CrashRecoveryUtils {
     private static final String TAG = "CrashRecoveryUtils";
     private static final long MAX_CRITICAL_INFO_DUMP_SIZE = 1000 * 1000; // ~1MB

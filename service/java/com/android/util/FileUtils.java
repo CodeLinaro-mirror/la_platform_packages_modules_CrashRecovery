@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import java.io.BufferedInputStream;
@@ -28,10 +29,10 @@ import java.io.InputStream;
 
 /**
  * Bits and pieces copied from hidden API of android.os.FileUtils.
- *
- * @hide
  */
+@Hide
 public class FileUtils {
+
     /**
      * Read a text file into a String, optionally limiting the length.
      *
@@ -40,8 +41,8 @@ public class FileUtils {
      * @param ellipsis to add of the file was truncated (can be null)
      * @return the contents of the file, possibly truncated
      * @throws IOException if something goes wrong reading the file
-     * @hide
      */
+    @Hide
     public static @Nullable String readTextFile(
             @Nullable File file, int max, @Nullable String ellipsis) throws IOException {
         InputStream input = new FileInputStream(file);
@@ -101,9 +102,8 @@ public class FileUtils {
     /**
      * Perform an fsync on the given FileOutputStream. The stream at this point must be flushed but
      * not yet closed.
-     *
-     * @hide
      */
+    @Hide
     public static boolean sync(FileOutputStream stream) {
         try {
             if (stream != null) {

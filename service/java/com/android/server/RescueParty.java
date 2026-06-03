@@ -20,6 +20,7 @@ import static com.android.server.PackageWatchdog.MITIGATION_RESULT_SKIPPED;
 import static com.android.server.PackageWatchdog.MITIGATION_RESULT_SUCCESS;
 import static com.android.server.crashrecovery.CrashRecoveryUtils.logCrashRecoveryEvent;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -67,9 +68,8 @@ import java.util.concurrent.TimeUnit;
  * and persistent app crashes, and if they happen frequently enough this class will slowly escalate
  * through several rescue operations before finally rebooting and prompting the user if they want to
  * wipe data as a last resort.
- *
- * @hide
  */
+@Hide
 public class RescueParty {
     @VisibleForTesting static final String PROP_ENABLE_RESCUE = "persist.sys.enable_rescue";
     @VisibleForTesting static final int LEVEL_FACTORY_RESET = 5;

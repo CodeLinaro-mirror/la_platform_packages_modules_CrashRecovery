@@ -16,6 +16,8 @@
 
 package android.util;
 
+import android.annotation.Hide;
+
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
@@ -24,12 +26,11 @@ import java.io.IOException;
 /**
  * Bits and pieces copied from hidden API of
  * frameworks/base/core/java/com/android/internal/util/XmlUtils.java
- *
- * @hide
  */
+@Hide
 public class XmlUtils {
 
-    /** @hide */
+    @Hide
     public static final void beginDocument(XmlPullParser parser, String firstElementName)
             throws XmlPullParserException, IOException {
         int type;
@@ -50,7 +51,7 @@ public class XmlUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean nextElementWithin(XmlPullParser parser, int outerDepth)
             throws IOException, XmlPullParserException {
         for (; ; ) {

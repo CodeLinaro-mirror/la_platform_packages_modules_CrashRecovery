@@ -26,6 +26,7 @@ import static com.android.server.crashrecovery.CrashRecoveryUtils.dumpCrashRecov
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -131,7 +132,7 @@ public class PackageWatchdog {
     /** The device was boot looping. */
     public static final int FAILURE_REASON_BOOT_LOOP = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"FAILURE_REASON_"},
             value = {
@@ -347,9 +348,8 @@ public class PackageWatchdog {
 
     /**
      * Called during boot to notify when packages are ready on the device so we can start binding.
-     *
-     * @hide
      */
+    @Hide
     public void onPackagesReady() {
         synchronized (sLock) {
             mIsPackagesReady = true;
@@ -673,9 +673,8 @@ public class PackageWatchdog {
      *
      * <p>Note: PackageWatchdog considers system_server restart loop as bootloop. Full reboots are
      * not counted in bootloop.
-     *
-     * @hide
      */
+    @Hide
     @SuppressWarnings("GuardedBy")
     public void noteBoot() {
         synchronized (sLock) {
@@ -719,9 +718,11 @@ public class PackageWatchdog {
     // TODO(b/120598832): Optimize write? Maybe only write a separate smaller file? Also
     // avoid holding lock?
     // This currently adds about 7ms extra to shutdown thread
+
     /**
-     * @hide Writes the package information to file during shutdown.
+     * Writes the package information to file during shutdown.
      */
+    @Hide
     public void writeNow() {
         synchronized (sLock) {
             // Must only run synchronous tasks as this runs on the ShutdownThread and no other
@@ -778,9 +779,8 @@ public class PackageWatchdog {
      * Since this method can eventually trigger a rollback, it should be called only once boot has
      * completed {@code onBootCompleted} and not earlier, because the install session must be
      * entirely completed before we try to rollback.
-     *
-     * @hide
      */
+    @Hide
     public void scheduleCheckAndMitigateNativeCrashes() {
         Slog.i(
                 TAG,
@@ -827,9 +827,8 @@ public class PackageWatchdog {
      * Possible return values of the for mitigations executed during {@link
      * PackageHealthObserver#onExecuteHealthCheckMitigation} and {@link
      * PackageHealthObserver#onExecuteBootLoopMitigation}.
-     *
-     * @hide
      */
+    @Hide
     @Retention(SOURCE)
     @IntDef(
             prefix = "MITIGATION_RESULT_",
@@ -845,9 +844,8 @@ public class PackageWatchdog {
     /**
      * Possible severity values of the user impact of a {@link
      * PackageHealthObserver#onExecuteHealthCheckMitigation}.
-     *
-     * @hide
      */
+    @Hide
     @Retention(SOURCE)
     @IntDef(
             value = {
@@ -1408,8 +1406,9 @@ public class PackageWatchdog {
     }
 
     /**
-     * @hide Convert a {@code LongArrayQueue} to a String of comma-separated values.
+     * Convert a {@code LongArrayQueue} to a String of comma-separated values.
      */
+    @Hide
     public static String longArrayQueueToString(LongArrayQueue queue) {
         if (queue.size() > 0) {
             StringBuilder sb = new StringBuilder();
@@ -1424,8 +1423,9 @@ public class PackageWatchdog {
     }
 
     /**
-     * @hide Parse a comma-separated String of longs into a LongArrayQueue.
+     * Parse a comma-separated String of longs into a LongArrayQueue.
      */
+    @Hide
     public static LongArrayQueue parseLongArrayQueue(String commaSeparatedValues) {
         LongArrayQueue result = new LongArrayQueue();
         if (!TextUtils.isEmpty(commaSeparatedValues)) {
@@ -1599,8 +1599,8 @@ public class PackageWatchdog {
          * Increments failure counts of {@code packageName}.
          *
          * @returns {@code true} if failure threshold is exceeded, {@code false} otherwise
-         * @hide
          */
+        @Hide
         @GuardedBy("sLock")
         public boolean notifyPackageFailureLocked(String packageName) {
             if (getMonitoredPackage(packageName) == null
@@ -1719,7 +1719,7 @@ public class PackageWatchdog {
         }
     }
 
-    /** @hide */
+    @Hide
     @Retention(SOURCE)
     @IntDef(
             value = {
@@ -1826,9 +1826,8 @@ public class PackageWatchdog {
 
         /**
          * Writes the salient fields to disk using {@code out}.
-         *
-         * @hide
          */
+        @Hide
         @GuardedBy("sLock")
         public void writeLocked(XmlSerializer out) throws IOException {
             out.startTag(null, TAG_PACKAGE);
@@ -2295,9 +2294,8 @@ public class PackageWatchdog {
     /**
      * Register broadcast receiver for shutdown. We would save the observer state to persist across
      * boots.
-     *
-     * @hide
      */
+    @Hide
     public void registerShutdownBroadcastReceiver() {
         BroadcastReceiver shutdownEventReceiver =
                 new BroadcastReceiver() {
@@ -2320,8 +2318,9 @@ public class PackageWatchdog {
     }
 
     /**
-     * @hide *
+     * *
      */
+    @Hide
     public static String failureReasonToLog(@FailureReasons int failureReason) {
         return switch (failureReason) {
             case FAILURE_REASON_NATIVE_CRASH -> "NATIVE_CRASH";

@@ -16,15 +16,16 @@
 
 package android.util;
 
+import android.annotation.Hide;
+
 import libcore.util.EmptyArray;
 
 import java.util.NoSuchElementException;
 
 /**
  * Copied from frameworks/base/core/java/android/util/LongArrayQueue.java
- *
- * @hide
  */
+@Hide
 public class LongArrayQueue {
 
     private long[] mValues;
@@ -56,7 +57,7 @@ public class LongArrayQueue {
         this(16);
     }
 
-    /** @hide */
+    @Hide
     public static int growSize(int currentSize) {
         return currentSize <= 4 ? 8 : currentSize * 2;
     }

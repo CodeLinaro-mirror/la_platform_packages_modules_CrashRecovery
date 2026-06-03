@@ -19,6 +19,7 @@ package android.service.watchdog;
 import static android.os.Parcelable.Creator;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -73,17 +74,15 @@ public abstract class ExplicitHealthCheckService extends Service {
 
     /**
      * {@link Bundle} key for a {@link List} of {@link PackageConfig} value.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SUPPORTED_PACKAGES =
             "android.service.watchdog.extra.supported_packages";
 
     /**
      * {@link Bundle} key for a {@link List} of {@link String} value.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_REQUESTED_PACKAGES =
             "android.service.watchdog.extra.requested_packages";
 

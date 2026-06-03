@@ -16,13 +16,13 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 /**
  * Copied over from frameworks/base/core/java/com/android/internal/util/ArrayUtils.java
- *
- * @hide
  */
+@Hide
 public class ArrayUtils {
     private ArrayUtils() {
         /* cannot be instantiated */
