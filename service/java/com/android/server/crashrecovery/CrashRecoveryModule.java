@@ -16,17 +16,17 @@
 
 package com.android.server.crashrecovery;
 
+import android.annotation.Hide;
 import android.content.Context;
 
 import com.android.server.PackageWatchdog;
 import com.android.server.RescueParty;
 import com.android.server.SystemService;
 
-
-/** This class encapsulate the lifecycle methods of CrashRecovery module.
- *
- * @hide
+/**
+ * This class encapsulates the lifecycle methods of CrashRecovery module.
  */
+@Hide
 public class CrashRecoveryModule {
     private static final String TAG = "CrashRecoveryModule";
 

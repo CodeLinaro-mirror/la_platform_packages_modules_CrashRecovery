@@ -1,13 +1,14 @@
-// Signature format: 2.0
+// Signature format: 6.0
+// - style=java
 package com.android.server {
 
-  @FlaggedApi("android.crashrecovery.flags.enable_crashrecovery") public class PackageWatchdog {
+  public class PackageWatchdog {
     method public void dump(@NonNull java.io.PrintWriter);
     method @NonNull public static com.android.server.PackageWatchdog getInstance(@NonNull android.content.Context);
     method public static boolean isRecoveryTriggeredReboot();
     method public void notifyPackageFailure(@NonNull java.util.List<android.content.pm.VersionedPackage>, int);
     method public void registerHealthObserver(@NonNull java.util.concurrent.Executor, @NonNull com.android.server.PackageWatchdog.PackageHealthObserver);
-    method public void startExplicitHealthCheck(@NonNull java.util.List<java.lang.String>, long, @NonNull com.android.server.PackageWatchdog.PackageHealthObserver);
+    method public void startExplicitHealthCheck(@NonNull java.util.List<String>, long, @NonNull com.android.server.PackageWatchdog.PackageHealthObserver);
     method public void unregisterHealthObserver(@NonNull com.android.server.PackageWatchdog.PackageHealthObserver);
     field public static final int FAILURE_REASON_APP_CRASH = 3; // 0x3
     field public static final int FAILURE_REASON_APP_NOT_RESPONDING = 4; // 0x4
@@ -36,7 +37,7 @@ package com.android.server {
 
 package com.android.server.rollback {
 
-  @FlaggedApi("android.crashrecovery.flags.enable_crashrecovery") public final class RollbackPackageHealthObserver implements com.android.server.PackageWatchdog.PackageHealthObserver {
+  public final class RollbackPackageHealthObserver implements com.android.server.PackageWatchdog.PackageHealthObserver {
     ctor public RollbackPackageHealthObserver(@NonNull android.content.Context);
     method @NonNull public String getUniqueIdentifier();
     method public boolean isPersistent();

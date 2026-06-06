@@ -20,6 +20,7 @@ import static android.aconfig.Aconfig.flag_metadata.flag_storage_backend.DEVICE_
 
 import android.aconfig.Aconfig.parsed_flag;
 import android.aconfig.Aconfig.parsed_flags;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.Context;
@@ -52,9 +53,8 @@ import java.util.Set;
 
 /**
  * Class containing helper methods for the CrashRecoveryModule.
- *
- * @hide
  */
+@Hide
 public class CrashRecoveryUtils {
     private static final String TAG = "CrashRecoveryUtils";
     private static final long MAX_CRITICAL_INFO_DUMP_SIZE = 1000 * 1000; // ~1MB
@@ -62,6 +62,8 @@ public class CrashRecoveryUtils {
     private static final Object sFileLock = new Object();
     private static Set<String> sApkNamespaces =
             Set.of("com_android_networkstack", "com_android_captiveportallogin");
+    private static Set<String> sDeviceConfigNamespaces =
+            Set.of("computer_control", "machine_learning");
 
     @VisibleForTesting
     protected static final String NETWORK_STACK_CONNECTOR_CLASS =
@@ -69,7 +71,7 @@ public class CrashRecoveryUtils {
 
     @VisibleForTesting protected static String sApexDir = "/apex";
 
-    /** Persist recovery related events in crashrecovery events file.**/
+    /** Persist recovery related events in crashrecovery events file. */
     public static void logCrashRecoveryEvent(int priority, String msg) {
         Log.println(priority, TAG, msg);
         try {
@@ -86,7 +88,7 @@ public class CrashRecoveryUtils {
         }
     }
 
-    /** Dump recovery related events from crashrecovery events file.**/
+    /** Dump recovery related events from crashrecovery events file. */
     public static void dumpCrashRecoveryEvents(IndentingPrintWriter pw) {
         pw.println("CrashRecovery Events: ");
         pw.increaseIndent();
@@ -113,7 +115,7 @@ public class CrashRecoveryUtils {
         return new File(systemDir, "crashrecovery-events.txt");
     }
 
-    /** Append "key,value" into designated file **/
+    /** Append "key,value" into designated file */
     public static void putKeyValue(File file, int key, String value) {
         try {
             FileOutputStream fos = new FileOutputStream(file, true);
@@ -124,13 +126,17 @@ public class CrashRecoveryUtils {
             FileUtils.sync(fos);
             pw.close();
         } catch (IOException e) {
-            Log.e(TAG, String.format("Failed to save id %s, value %s into %s", key, value,
-                    file.getAbsolutePath()), e);
+            Log.e(
+                    TAG,
+                    String.format(
+                            "Failed to save id %s, value %s into %s",
+                            key, value, file.getAbsolutePath()),
+                    e);
             file.delete();
         }
     }
 
-    /** Overwrite the content of designated file with input keyValues **/
+    /** Overwrite the content of designated file with input keyValues */
     public static void writeAllKeyValues(File file, SparseArray<String> keyValues) {
         StringBuilder content = new StringBuilder();
         for (int i = 0; i < keyValues.size(); i++) {
@@ -168,12 +174,23 @@ public class CrashRecoveryUtils {
     }
 
     /**
+     * Collects the namespaces that needs to be monitored by CrashRecovery.
+     *
+     * @return A Set of device config namespaces that needs to be monitored.
+     */
+    public static Set<String> getFlagNamespacesToMonitor() {
+        Set<String> namespaces = getFlagNamespacesInModules();
+        namespaces.addAll(sDeviceConfigNamespaces);
+        return namespaces;
+    }
+
+    /**
      * Scans APEX directory for aconfig_flags.pb files and extracts namespaces from them. Currently
      * the APK namespaces are hardcoded.
      *
-     * @return A Set of aconfig namespaces strings present in apexes.
+     * @return A Set of aconfig namespaces strings present in modules.
      */
-    public static Set<String> getFlagNamespacesInModules() {
+    private static Set<String> getFlagNamespacesInModules() {
         Set<String> moduleNamespaces = new HashSet<>();
         moduleNamespaces.addAll(sApkNamespaces);
         List<String> apexProtoPaths = getApexProtoPaths();

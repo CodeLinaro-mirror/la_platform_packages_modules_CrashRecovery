@@ -16,26 +16,24 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 /**
  * Copied over from frameworks/base/core/java/com/android/internal/util/ArrayUtils.java
- *
- * @hide
  */
+@Hide
 public class ArrayUtils {
-    private ArrayUtils() { /* cannot be instantiated */ }
+    private ArrayUtils() {
+        /* cannot be instantiated */
+    }
 
-    /**
-     * Checks if given array is null or has zero elements.
-     */
+    /** Checks if given array is null or has zero elements. */
     public static boolean isEmpty(@Nullable int[] array) {
         return array == null || array.length == 0;
     }
 
-    /**
-     * True if the byte array is null or has length 0.
-     */
+    /** True if the byte array is null or has length 0. */
     public static boolean isEmpty(@Nullable byte[] array) {
         return array == null || array.length == 0;
     }
