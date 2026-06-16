@@ -16,20 +16,19 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-java_library {
+java_stats_log_library {
     name: "crashrecovery-statslog",
-    srcs: [
-        ":statslog-crashrecovery-java-gen",
-    ],
-    libs: [
-        "framework-statsd.stubs.module_lib",
-    ],
+    module_name: "crashrecovery",
+    package_name: "com.android.server.crashrecovery.proto",
+    class_name: "CrashRecoveryStatsLog",
+    worksource_support: true,
+    sdk_version: "module_current",
+    libs: ["framework-statsd.stubs.module_lib"],
+    min_sdk_version: "29",
     apex_available: [
+        "//apex_available:platform",
         "com.android.crashrecovery",
     ],
-    installable: false,
-    min_sdk_version: "35",
-    sdk_version: "system_server_current",
 }
 
 java_defaults {
@@ -94,10 +93,8 @@ java_library {
     defaults: ["service-crashrecovery-shared"],
 }
 
-genrule {
+// Temporary filegroup to allow this to be submitted on its own.
+filegroup {
     name: "statslog-crashrecovery-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module crashrecovery " +
-        "--javaPackage com.android.server.crashrecovery.proto --javaClass CrashRecoveryStatsLog --worksource",
-    out: ["com/android/server/crashrecovery/proto/CrashRecoveryStatsLog.java"],
+    srcs: [":crashrecovery-statslog-java-gen"],
 }
