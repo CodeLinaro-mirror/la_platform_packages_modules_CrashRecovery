@@ -92,9 +92,3 @@ java_library {
     name: "service-crashrecovery-pre-jarjar",
     defaults: ["service-crashrecovery-shared"],
 }
-
-// Temporary filegroup to allow this to be submitted on its own.
-filegroup {
-    name: "statslog-crashrecovery-java-gen",
-    srcs: [":crashrecovery-statslog-java-gen"],
-}
