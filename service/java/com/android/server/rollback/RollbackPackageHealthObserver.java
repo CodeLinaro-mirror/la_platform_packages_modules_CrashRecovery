@@ -157,9 +157,9 @@ public final class RollbackPackageHealthObserver implements PackageHealthObserve
     @Override
     public int onExecuteHealthCheckMitigation(@Nullable VersionedPackage failedPackage,
             @FailureReasons int rollbackReason, int mitigationCount) {
+        String failedPackageName = (failedPackage == null ? null : failedPackage.getPackageName());
         Slog.i(TAG, "Executing remediation."
-                + " failedPackage: "
-                + (failedPackage == null ? null : failedPackage.getPackageName())
+                + " failedPackage: " + failedPackageName
                 + " rollbackReason: " + rollbackReason
                 + " mitigationCount: " + mitigationCount);
         List<RollbackInfo> availableRollbacks = getAvailableRollbacks();
@@ -173,7 +173,8 @@ public final class RollbackPackageHealthObserver implements PackageHealthObserve
         RollbackInfo rollback = getRollbackForPackage(failedPackage, lowImpactRollbacks);
         if (rollback != null) {
             mHandler.post(() -> rollbackPackage(rollback, failedPackage, rollbackReason));
-        } else if (!lowImpactRollbacks.isEmpty()) {
+        } else if (shouldInvokeFallbackRollback(
+                failedPackageName, rollbackReason, lowImpactRollbacks)) {
             // Apply all available low impact rollbacks.
             mHandler.post(() -> rollbackAllLowImpact(availableRollbacks, rollbackReason));
         }
@@ -232,6 +233,27 @@ public final class RollbackPackageHealthObserver implements PackageHealthObserve
         } catch (PackageManager.NameNotFoundException e) {
             return false;
         }
+    }
+
+    /**
+     * Evaluates whether an unexplained crash in the given package is critical enough to warrant
+     * triggering a device-wide rollback of all available low-impact updates.
+     */
+    private boolean shouldInvokeFallbackRollback(
+            @Nullable String failedPackageName,
+            @FailureReasons int rollbackReason,
+            List<RollbackInfo> lowImpactRollbacks) {
+        if (lowImpactRollbacks == null || lowImpactRollbacks.isEmpty()) {
+            return false;
+        }
+        if (rollbackReason == PackageWatchdog.FAILURE_REASON_NATIVE_CRASH) {
+            return true;
+        }
+        if (failedPackageName == null) {
+            return false;
+        }
+        return isPersistentSystemApp(failedPackageName)
+                || isModule(failedPackageName);
     }
 
     private void assertInWorkerThread() {
