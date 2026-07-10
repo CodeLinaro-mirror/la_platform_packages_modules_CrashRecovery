@@ -275,10 +275,7 @@ public final class RollbackPackageHealthObserver implements PackageHealthObserve
 
     @Override
     public boolean mayObservePackage(@NonNull String packageName) {
-        if (getAvailableRollbacks().isEmpty()) {
-            return false;
-        }
-        return isPersistentSystemApp(packageName);
+        return isPersistentSystemApp(packageName) && !getAvailableRollbacks().isEmpty();
     }
 
     @VisibleForTesting
