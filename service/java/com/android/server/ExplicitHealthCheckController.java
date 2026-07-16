@@ -52,7 +52,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
-// TODO(b/120598832): Add tests
+// Note: this class currently lacks unit tests. See b/120598832 for context.
 /** Controls the connections with {@link ExplicitHealthCheckService}. */
 class ExplicitHealthCheckController {
     private static final String TAG = "ExplicitHealthCheckController";
